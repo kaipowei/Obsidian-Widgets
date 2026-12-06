@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Action model particle spread</title>
+<style>
+body{margin:0;padding:6px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#fff;color:#222}
+.t{font-size:14px;font-weight:600;margin:0 0 4px}
+canvas{width:100%;height:auto;display:block;border:1px solid #ddd;border-radius:6px}
+.row{display:flex;align-items:center;gap:10px;margin-top:6px;font-size:14px}
+.row label{min-width:120px}
+.row input[type=range]{flex:1}
+.row span{min-width:150px;text-align:right;font-variant-numeric:tabular-nums}
+@media (prefers-color-scheme:dark){body{background:#1e1e1e;color:#ddd}canvas{border-color:#444}}
+</style>
+</head>
+<body>
+<div class="t">Particles after one action (turn 30°, travel 1 m, turn 30°)</div>
+<canvas id="c" width="600" height="340"></canvas>
+<div class="row"><label for="k1">k1 (rotation)</label><input type="range" id="k1" min="0" max="0.5" step="0.005" value="0.1"><span id="k1o"></span></div>
+<div class="row"><label for="k2">k2 (translation)</label><input type="range" id="k2" min="0" max="0.3" step="0.005" value="0.05"><span id="k2o"></span></div>
+<div class="row"><input type="checkbox" id="still"><label for="still" style="min-width:0">robot does not move</label></div>
+<script>
+const N=300,cv=document.getElementById('c'),ctx=cv.getContext('2d');
+function gauss(){let u=1-Math.random(),v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+const z1=[],z2=[];for(let i=0;i<N;i++){z1.push(gauss());z2.push(gauss());}
+const truth={x:0.80,y:0.58};
+const X=x=>60+x*420,Y=y=>300-y*300;
+const dark=matchMedia('(prefers-color-scheme: dark)').matches;
+const fg=dark?'#bbb':'#555',grid=dark?'#333':'#eee';
+function draw(){
+const k1=+document.getElementById('k1').value,k2=+document.getElementById('k2').value,still=document.getElementById('still').checked;
+const al=still?0:Math.PI/6,ds=still?0:1;
+const sd1=k1*Math.abs(al),sd2=k2*Math.abs(ds);
+document.getElementById('k1o').textContent=k1.toFixed(3)+'  (std '+(sd1*180/Math.PI).toFixed(1)+'°)';
+document.getElementById('k2o').textContent=k2.toFixed(3)+'  (std '+(sd2*100).toFixed(1)+' cm)';
+ctx.clearRect(0,0,cv.width,cv.height);
+ctx.strokeStyle=grid;ctx.lineWidth=1;
+for(let g=0;g<=1.2001;g+=0.2){ctx.beginPath();ctx.moveTo(X(g),Y(-0.1));ctx.lineTo(X(g),Y(1.0));ctx.stroke();}
+for(let g=0;g<=1.0001;g+=0.2){ctx.beginPath();ctx.moveTo(X(-0.1),Y(g));ctx.lineTo(X(1.25),Y(g));ctx.stroke();}
+ctx.fillStyle=fg;ctx.font='12px sans-serif';ctx.fillText('x (m)',X(1.15),Y(-0.08));ctx.fillText('y (m)',X(-0.1)+4,Y(0.97));
+if(!still){ctx.setLineDash([4,4]);ctx.strokeStyle=fg;ctx.beginPath();ctx.moveTo(X(0),Y(0));ctx.lineTo(X(Math.cos(al)),Y(Math.sin(al)));ctx.stroke();ctx.setLineDash([]);}
+ctx.fillStyle='rgba(127,119,221,0.6)';
+for(let i=0;i<N;i++){const th=al+sd1*z1[i],d=ds+sd2*z2[i];ctx.beginPath();ctx.arc(X(d*Math.cos(th)),Y(d*Math.sin(th)),2.2,0,2*Math.PI);ctx.fill();}
+ctx.fillStyle='#888780';ctx.beginPath();ctx.arc(X(0),Y(0),6,0,2*Math.PI);ctx.fill();
+ctx.fillStyle=fg;ctx.fillText('start',X(0)+10,Y(0)+16);
+ctx.strokeStyle='#1D9E75';ctx.lineWidth=3;const tx=X(truth.x),ty=Y(truth.y);
+ctx.beginPath();ctx.moveTo(tx-8,ty);ctx.lineTo(tx+8,ty);ctx.moveTo(tx,ty-8);ctx.lineTo(tx,ty+8);ctx.stroke();
+ctx.fillStyle='#1D9E75';ctx.fillText('true pose',tx+12,ty-8);
+}
+['k1','k2','still'].forEach(id=>document.getElementById(id).addEventListener('input',draw));
+draw();
+</script>
+</body>
+</html>
